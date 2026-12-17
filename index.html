@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神戸おでかけルーレット</title>
+<style>
+  :root {
+    --ink: #3d2c1e;
+    --ink-soft: #6b5a4c;
+    --coral: #ff6b6b;
+    --coral-dark: #e85555;
+    --sun: #ffd166;
+    --mint: #7bdcb5;
+    --sky: #6ec6ff;
+    --card: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, #fff8dc 0%, #ffe6cf 50%, #e1f5ff 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px 16px 36px;
+  }
+
+  header { text-align: center; }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 6vw, 2.1rem);
+    letter-spacing: 0.03em;
+    line-height: 1.3;
+    color: #e2574c;
+    text-shadow: 0 2px 0 #fff;
+  }
+
+  .subtitle {
+    margin: 6px 0 0;
+    font-size: clamp(0.85rem, 3.4vw, 0.98rem);
+    color: var(--ink-soft);
+  }
+
+  .notice {
+    margin: 14px auto 0;
+    max-width: 560px;
+    padding: 8px 14px;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: #7a5b1c;
+    background: #fff6d6;
+    border: 1.5px solid #ffe29a;
+    border-radius: 12px;
+  }
+
+  .filters {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 6px;
+  }
+
+  .filter-btn {
+    appearance: none;
+    border: 2px solid #ffe0b2;
+    background: #fff;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04);
+  }
+
+  .filter-btn:hover { border-color: #ffc46b; }
+
+  .filter-btn:active { transform: scale(0.96); }
+
+  .filter-btn.active {
+    background: var(--sun);
+    border-color: #f5b83d;
+    color: #5b3d00;
+  }
+
+  .filter-btn:focus-visible,
+  .btn-spin:focus-visible,
+  .btn-respin:focus-visible {
+    outline: 3px solid #6ec6ff;
+    outline-offset: 2px;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 14px;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: min(82vw, 340px);
+    aspect-ratio: 1 / 1;
+  }
+
+  .wheel-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(#ffd166 0deg 15deg, #ffe9b0 15deg 30deg);
+    box-shadow: 0 10px 26px rgba(180, 110, 40, 0.22);
+    z-index: 0;
+  }
+
+  #wheel {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+
+  .pointer {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    width: 0;
+    height: 0;
+    border-left: 15px solid transparent;
+    border-right: 15px solid transparent;
+    border-top: 30px solid var(--coral);
+    filter: drop-shadow(0 3px 2px rgba(120, 40, 40, 0.3));
+  }
+
+  .pointer::after {
+    content: "";
+    position: absolute;
+    top: -34px;
+    left: -11px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--coral);
+    border: 3px solid #fff;
+    box-shadow: 0 2px 4px rgba(120, 40, 40, 0.25);
+  }
+
+  .btn-spin {
+    appearance: none;
+    margin-top: 26px;
+    border: none;
+    background: linear-gradient(180deg, #ff8a70 0%, #ff6161 100%);
+    color: #fff;
+    font: inherit;
+    font-size: clamp(1rem, 4.2vw, 1.12rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 14px 34px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 var(--coral-dark), 0 10px 20px rgba(255, 97, 97, 0.3);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    min-width: 220px;
+  }
+
+  .btn-spin:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--coral-dark), 0 5px 10px rgba(255, 97, 97, 0.25);
+  }
+
+  .btn-spin:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  .result {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .result-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 20px 18px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 2px dashed #ffd166;
+    border-radius: 20px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+
+  .result-empty .empty-emoji { font-size: 1.7rem; }
+
+  .result-empty p { margin: 0; }
+
+  .result-content {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 20px 18px 18px;
+    box-shadow: 0 8px 24px rgba(160, 110, 50, 0.16);
+    border: 3px solid #ffe29a;
+    animation: pop 0.36s cubic-bezier(0.2, 1.4, 0.5, 1);
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.86); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .res-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .res-emoji {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    background: linear-gradient(145deg, #fff3c4, #ffe0e0);
+    border: 2px solid #ffe29a;
+  }
+
+  .res-name {
+    margin: 0 0 8px;
+    font-size: clamp(1.12rem, 4.8vw, 1.4rem);
+    line-height: 1.35;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .pill.area { background: #fff1d6; color: #8a5a00; }
+  .pill.type.indoor { background: #e2f2ff; color: #1565c0; }
+  .pill.type.outdoor { background: #e3f6e5; color: #2e7d32; }
+
+  .res-memo {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    background: #fffaf0;
+    border-radius: 14px;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: #54402f;
+  }
+
+  .btn-respin {
+    appearance: none;
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    border: 2px solid #ffd166;
+    background: #fff;
+    color: #b9443a;
+    font: inherit;
+    font-size: 0.98rem;
+    font-weight: 800;
+    padding: 11px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .btn-respin:hover { background: #fff8e1; }
+  .btn-respin:active:not(:disabled) { transform: scale(0.98); }
+  .btn-respin:disabled { opacity: 0.6; cursor: default; }
+
+  .spin-status {
+    margin: 12px 0 0;
+    min-height: 1.4em;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #b9443a;
+    text-align: center;
+  }
+
+  footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 0.75rem;
+    line-height: 1.7;
+    color: #8a7765;
+  }
+
+  @media (max-width: 380px) {
+    .app { padding: 16px 12px 30px; }
+    .btn-spin { width: 100%; max-width: 300px; }
+    .res-emoji { width: 54px; height: 54px; font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎡 神戸おでかけルーレット</h1>
+    <p class="subtitle">2〜5歳の子どもと楽しめる、神戸と近郊のおでかけ先をルーレットで決めよう！</p>
+    <p class="notice">※このアプリは静的なサンプルデータで動いています。営業時間・料金・休館日・イベントなどは、おでかけ前に各施設の最新の公式情報をご確認ください。</p>
+  </header>
+
+  <div class="filters" role="group" aria-label="おでかけ先の絞り込み">
+    <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">すべて</button>
+    <button type="button" class="filter-btn" data-filter="indoor" aria-pressed="false">屋内のみ</button>
+    <button type="button" class="filter-btn" data-filter="outdoor" aria-pressed="false">屋外のみ</button>
+  </div>
+
+  <main class="stage">
+    <div class="wheel-wrap">
+      <canvas id="wheel" aria-label="おでかけ先ルーレット" role="img"></canvas>
+      <div class="pointer" aria-hidden="true"></div>
+    </div>
+
+    <button type="button" id="spinBtn" class="btn-spin">ルーレットを回す 🎡</button>
+    <p class="spin-status" id="spinStatus" aria-live="polite"></p>
+
+    <section class="result" aria-live="polite">
+      <div class="result-empty" id="resultEmpty">
+        <span class="empty-emoji">🎲</span>
+        <p>ボタンを押して、今日のおでかけ先を決めよう！</p>
+      </div>
+      <div class="result-content" id="resultContent" hidden>
+        <div class="res-head">
+          <div class="res-emoji" id="resEmoji" aria-hidden="true"></div>
+          <div>
+            <h2 class="res-name" id="resName"></h2>
+            <div class="pills">
+              <span class="pill area" id="resArea"></span>
+              <span class="pill type" id="resType"></span>
+            </div>
+          </div>
+        </div>
+        <p class="res-memo" id="resMemo"></p>
+        <button type="button" id="respinBtn" class="btn-respin">もう一度回す 🎡</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="dataNote">サンプルデータ：全24スポット（屋内10・屋外14）／神戸市・芦屋市・西宮市・明石市・淡路島</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PLACES = [
+    { name: '神戸アンパンマンこどもミュージアム＆モール', short: 'アンパンマン', area: '神戸・ハーバーランド', type: 'indoor', emoji: '🍞', memo: 'アンパンマンの世界で遊べる屋内施設。2〜5歳にぴったりです。' },
+    { name: 'カワサキワールド', short: 'カワサキ', area: '神戸・ハーバーランド', type: 'indoor', emoji: '🏍️', memo: '新幹線やバイクの展示にのれる、乗りもの好き必見の博物館。' },
+    { name: 'バンドー神戸青少年科学館', short: '科学館', area: '神戸・ポートアイランド', type: 'indoor', emoji: '🔭', memo: 'プラネタリウムと体験展示がいっぱい。雨の日のおでかけにもおすすめ。' },
+    { name: '神戸どうぶつ王国', short: 'どうぶつ王国', area: '神戸・ポートアイランド', type: 'indoor', emoji: '🐰', memo: '屋内で動物とふれあえる施設。ベビーカーでも回りやすいです。' },
+    { name: '神戸須磨シーワールド', short: 'シーワールド', area: '神戸・須磨', type: 'indoor', emoji: '🐬', memo: 'イルカやシャチのショーに大興奮。水族館デビューにもぴったり。' },
+    { name: 'umie（神戸ハーバーランド）', short: 'umie', area: '神戸・ハーバーランド', type: 'indoor', emoji: '🛍️', memo: '広い館内でお買い物。キッズスペースや食事処も充実しています。' },
+    { name: '西宮ガーデンズ', short: 'ガーデンズ', area: '西宮', type: 'indoor', emoji: '🌳', memo: '屋上庭園でのんびり。授乳室やベビーカー貸出があるのも便利です。' },
+    { name: '明石市立天文科学館', short: '天文科学館', area: '明石', type: 'indoor', emoji: '🪐', memo: '日本標準時を刻む時計塔とプラネタリウムが名物です。' },
+    { name: '神戸市立中央図書館 児童室', short: '図書館', area: '神戸・三宮', type: 'indoor', emoji: '📚', memo: '絵本の読み聞かせスペースあり。静かに過ごしたい日におすすめ。' },
+    { name: '芦屋市立図書館 こども室', short: '芦屋図書館', area: '芦屋', type: 'indoor', emoji: '📖', memo: '明るいこどもコーナーで絵本をゆっくり楽しめます。' },
+    { name: '神戸市立王子動物園', short: '王子動物園', area: '神戸・灘', type: 'outdoor', emoji: '🐼', memo: 'パンダにコアラ、ゾウも。広い園内をベビーカーでお散歩できます。' },
+    { name: '神戸市立須磨離宮公園', short: '離宮公園', area: '神戸・須磨', type: 'outdoor', emoji: '🌷', memo: 'きれいな庭園と大きな遊具広場。お弁当を持ってピクニックに。' },
+    { name: '須磨海浜公園', short: '須磨海浜公園', area: '神戸・須磨', type: 'outdoor', emoji: '🏖️', memo: '海沿いの広い公園。砂浜での水遊びやお散歩が楽しめます。' },
+    { name: '相楽園', short: '相楽園', area: '神戸・三宮', type: 'outdoor', emoji: '🍁', memo: '都心の日本庭園。池の鯉や季節の花に子どもも見入ります。' },
+    { name: 'メリケンパーク', short: 'メリケンパーク', area: '神戸・元町', type: 'outdoor', emoji: '⛵', memo: '海風が気持ちいい港の公園。広場を元気に走り回れます。' },
+    { name: '北野異人館街', short: '異人館街', area: '神戸・北野', type: 'outdoor', emoji: '🏠', memo: '坂道とおしゃれな建物めぐり。ベビーカーだと坂が少し大変かも。' },
+    { name: '六甲山牧場', short: '六甲山牧場', area: '神戸・灘', type: 'outdoor', emoji: '🐑', memo: '羊やヤギにえさやり体験。チーズやソフトクリームも楽しめます。' },
+    { name: '神戸フルーツ・フラワーパーク', short: 'フルーツパーク', area: '神戸・北区', type: 'outdoor', emoji: '🍓', memo: '広い芝生と果物の収穫体験。のんびり過ごせるスポットです。' },
+    { name: 'しあわせの村', short: 'しあわせの村', area: '神戸・北区', type: 'outdoor', emoji: '🚲', memo: '自転車や水遊び場、温泉まで。一日中遊べる大型公園です。' },
+    { name: '神戸総合運動公園', short: '総合運動公園', area: '神戸・須磨', type: 'outdoor', emoji: '⚽', memo: 'とにかく広い芝生広場。ボール遊びやピクニックに最適です。' },
+    { name: '芦屋海浜公園', short: '芦屋海浜公園', area: '芦屋', type: 'outdoor', emoji: '🌊', memo: '人工砂浜のビーチ。浅瀬で小さな子も安心して水遊びできます。' },
+    { name: '西宮市北山緑化植物園', short: '北山植物園', area: '西宮', type: 'outdoor', emoji: '🌺', memo: '自然いっぱいの植物園。遊歩道をお散歩するだけでも楽しいです。' },
+    { name: '明石公園', short: '明石公園', area: '明石', type: 'outdoor', emoji: '🏯', memo: 'お城の見える広い公園。乗り物広場や芝生で元気に遊べます。' },
+    { name: '明石海峡公園', short: '明石海峡公園', area: '淡路島', type: 'outdoor', emoji: '🌸', memo: '大きなふわふわドームや花畑。明石海峡大橋を一望できます。' }
+  ];
+
+  var COLORS = [
+    '#FF9E9E', '#FFD97D', '#8FE3C0', '#8FD3FF',
+    '#C9B6F2', '#FFC078', '#A8E6A3', '#F9A8C9'
+  ];
+
+  var TYPE_LABEL = { indoor: '屋内', outdoor: '屋外' };
+  var TYPE_CLASS = { indoor: 'indoor', outdoor: 'outdoor' };
+
+  var canvas = document.getElementById('wheel');
+  var ctx = canvas.getContext('2d');
+  var spinBtn = document.getElementById('spinBtn');
+  var respinBtn = document.getElementById('respinBtn');
+  var spinStatus = document.getElementById('spinStatus');
+  var resultEmpty = document.getElementById('resultEmpty');
+  var resultContent = document.getElementById('resultContent');
+  var resEmoji = document.getElementById('resEmoji');
+  var resName = document.getElementById('resName');
+  var resArea = document.getElementById('resArea');
+  var resType = document.getElementById('resType');
+  var resMemo = document.getElementById('resMemo');
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll('.filter-btn'));
+
+  var currentFilter = 'all';
+  var currentRot = -0.35;
+  var spinning = false;
+
+  function getCandidates() {
+    return PLACES.filter(function (p) {
+      return currentFilter === 'all' || p.type === currentFilter;
+    });
+  }
+
+  function resizeCanvas() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    var size = Math.max(1, Math.round(rect.width * dpr));
+    if (canvas.width !== size || canvas.height !== size) {
+      canvas.width = size;
+      canvas.height = size;
+    }
+    drawWheel();
+  }
+
+  function drawWheel() {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.width / dpr;
+    var h = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var cx = w / 2;
+    var cy = h / 2;
+    var R = Math.min(w, h) / 2 - 2;
+    var candidates = getCandidates();
+    var n = candidates.length;
+    if (!n || R <= 0) return;
+
+    var seg = (Math.PI * 2) / n;
+
+    for (var i = 0; i < n; i++) {
+      var a0 = currentRot + i * seg;
+      var a1 = a0 + seg;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.stroke();
+    }
+
+    for (var j = 0; j < n; j++) {
+      var mid = currentRot + (j + 0.5) * seg;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mid);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#3d2c1e';
+      ctx.font = Math.max(13, Math.round(R * 0.145)) + 'px sans-serif';
+      ctx.fillText(candidates[j].emoji, R * 0.34, 0);
+
+      var fs = Math.max(9, Math.min(13, Math.round(R * 0.088)));
+      ctx.font = '700 ' + fs + 'px system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(candidates[j].short, R * 0.54, 0, R * 0.41);
+
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.17, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffd166';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = Math.max(11, Math.round(R * 0.12)) + 'px sans-serif';
+    ctx.fillStyle = '#3d2c1e';
+    ctx.fillText('🎡', cx, cy);
+  }
+
+  function resetResult() {
+    resultContent.hidden = true;
+    resultEmpty.hidden = false;
+    resultContent.style.animation = 'none';
+    spinStatus.textContent = '';
+    spinBtn.textContent = 'ルーレットを回す 🎡';
+  }
+
+  function showResult(place) {
+    resEmoji.textContent = place.emoji;
+    resName.textContent = place.name;
+    resArea.textContent = place.area;
+    resType.textContent = TYPE_LABEL[place.type];
+    resType.className = 'pill type ' + TYPE_CLASS[place.type];
+    resMemo.textContent = place.memo;
+
+    resultEmpty.hidden = true;
+    resultContent.hidden = false;
+    resultContent.style.animation = 'none';
+    void resultContent.offsetWidth;
+    resultContent.style.animation = '';
+
+    spinStatus.textContent = '決まったよ！「' + place.name + '」';
+    spinBtn.textContent = 'もう一度回す 🎡';
+    spinBtn.disabled = false;
+    respinBtn.disabled = false;
+  }
+
+  function spin() {
+    if (spinning) return;
+    var candidates = getCandidates();
+    if (!candidates.length) return;
+
+    spinning = true;
+    spinBtn.disabled = true;
+    respinBtn.disabled = true;
+    resultContent.hidden = true;
+    resultEmpty.hidden = true;
+    spinStatus.textContent = 'くるくる回っています…';
+
+    var n = candidates.length;
+    var seg = (Math.PI * 2) / n;
+    var idx = Math.floor(Math.random() * n);
+
+    var base = -Math.PI / 2 - (idx + 0.5) * seg;
+    var jitter = (Math.random() - 0.5) * seg * 0.55;
+    var minTarget = currentRot + Math.PI * 2 * 5 + Math.random() * Math.PI * 2;
+    var k = Math.ceil((minTarget - (base + jitter)) / (Math.PI * 2));
+    var target = base + jitter + k * Math.PI * 2;
+
+    var startRot = currentRot;
+    var duration = 3400 + Math.random() * 600;
+    var startTime = performance.now();
+
+    function frame(now) {
+      var t = Math.min(1, (now - startTime) / duration);
+      var ease = 1 - Math.pow(1 - t, 3);
+      currentRot = startRot + (target - startRot) * ease;
+      drawWheel();
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        currentRot = target % (Math.PI * 2);
+        drawWheel();
+        spinning = false;
+        showResult(candidates[idx]);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function setFilter(next) {
+    if (spinning || next === currentFilter) return;
+    currentFilter = next;
+    filterBtns.forEach(function (btn) {
+      var active = btn.getAttribute('data-filter') === currentFilter;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    resetResult();
+    drawWheel();
+  }
+
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setFilter(btn.getAttribute('data-filter'));
+    });
+  });
+
+  spinBtn.addEventListener('click', spin);
+  respinBtn.addEventListener('click', spin);
+  window.addEventListener('resize', resizeCanvas);
+
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>
